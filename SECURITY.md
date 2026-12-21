@@ -1,5 +1,7 @@
-# Signaler un problème
+# Security Policy
 
-Ne publiez pas de secrets ou de données personnelles dans une issue. Pour une faiblesse de sécurité, utilisez le signalement privé GitHub s’il est activé ; sinon ouvrez une issue demandant un canal privé sans détailler l’exploitation.
+## Reporting a Vulnerability
 
-L’outil est conçu pour des données locales de confiance et sans privilèges administrateur. Les limites de sauvegarde sont décrites dans `docs/design.md`.
+Do not publish secrets, credentials, or personal data in public issues. To report a security vulnerability, use GitHub Private Vulnerability Reporting if enabled; otherwise, open an issue requesting a private contact channel without disclosing exploit details.
+
+This tool is designed for trusted local data and unprivileged execution. Known backup limitations and threat-model boundaries are documented in [`docs/design.md`](docs/design.md).

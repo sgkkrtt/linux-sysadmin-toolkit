@@ -1,29 +1,40 @@
-# Exploitation et restauration
+# Operations & Restore Guide
 
-## Avant la sauvegarde
+## Before Running a Backup
 
-Choisissez un dossier de données stable et une destination privée. Vérifiez l’espace disponible et les droits. Pour une base de données, utilisez d’abord son export natif. Effectuez une simulation, relisez les deux chemins, puis utilisez `--apply`.
+Choose a stable source directory and a private destination directory. Verify available disk space and permissions first. For databases or stateful services, export data with the application's native dump tool beforehand. Run a dry run first, review both resolved paths, and then pass `--apply`.
 
-Conservez une copie hors de la machine : une archive sur le même disque ne protège pas d’une panne de ce disque. Les données restent en clair ; ne placez pas de secrets dans un emplacement partagé.
+Store a copy off-host: an archive on the same disk does not protect against hardware failure. Archives are unencrypted, so avoid storing secrets in shared locations.
 
-## Vérifier et restaurer
+## Verify and Restore
 
-Pour une archive produite par cet outil et dont vous connaissez l’origine :
+For an archive created by this tool from a trusted source:
 
 ```bash
 cd "$HOME/backup-lab"
-sha256sum -c backup-REMPLACER.tar.gz.sha256
-tar -tzf backup-REMPLACER.tar.gz
+sha256sum -c backup-REPLACE.tar.gz.sha256
+tar -tzf backup-REPLACE.tar.gz
 mkdir -m 700 restore-review
-tar -xzf backup-REMPLACER.tar.gz --no-same-owner --no-same-permissions -C restore-review
+tar -xzf backup-REPLACE.tar.gz --no-same-owner --no-same-permissions -C restore-review
 ```
 
-Remplacez le nom par celui de votre archive. Examinez les fichiers dans `restore-review` avant de les recopier. N’extrayez pas une archive inconnue avec `sudo`. Comparez un fichier représentatif à l’original et ouvrez-le avec l’application habituelle. Répétez cet exercice régulièrement.
+Replace `backup-REPLACE.tar.gz` with your actual archive filename. Inspect the extracted files inside `restore-review` before copying them back into place. Never extract an untrusted archive with `sudo`. Compare a representative file against the original and open it with its usual application. Practice restores regularly.
 
-## Contrôle périodique du disque
+## Scheduled Disk Checks (systemd)
 
-Les fichiers systemd fournis utilisent un utilisateur `toolkit` à créer par l’administrateur et une copie du projet dans `/opt/linux-sysadmin-toolkit`. Ce sont des exemples, pas un installateur.
+The example systemd units assume a dedicated `toolkit` user (created by the administrator) and a repository checkout in `/opt/linux-sysadmin-toolkit`. They are reference templates, not an automated installer.
 
-Adaptez `User`, `WorkingDirectory`, le chemin Python et le seuil. Vérifiez les unités avec `systemd-analyze verify`, puis copiez-les dans `/etc/systemd/system/`. Après relecture, rechargez systemd et activez le timer : `sudo systemctl daemon-reload` puis `sudo systemctl enable --now toolkit-disk.timer`.
+Adjust `User`, `WorkingDirectory`, the Python path, and `--threshold` for your host. Validate both unit files with `systemd-analyze verify`, then copy them into `/etc/systemd/system/`. After reviewing them, reload systemd and enable the timer:
 
-Consultez `journalctl -u toolkit-disk.service` et `systemctl list-timers`. Un seuil dépassé fait échouer le service ; aucun courriel ni alerte externe n’est envoyé. Pour annuler : `sudo systemctl disable --now toolkit-disk.timer`, retirez les deux unités et rechargez systemd.
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now toolkit-disk.timer
+```
+
+Inspect logs and schedule status with `journalctl -u toolkit-disk.service` and `systemctl list-timers`. Exceeding the disk threshold causes the service to exit with status `1` (failed); no email or external alert is sent automatically. To remove the scheduled check:
+
+```bash
+sudo systemctl disable --now toolkit-disk.timer
+```
+
+Then delete both unit files from `/etc/systemd/system/` and run `sudo systemctl daemon-reload`.

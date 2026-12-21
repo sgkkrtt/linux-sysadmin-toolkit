@@ -1,5 +1,5 @@
 [Unit]
-Description=Controle de capacite disque Linux Toolkit
+Description=Linux Toolkit disk capacity check
 
 [Service]
 Type=oneshot

@@ -1,19 +1,19 @@
-# Choix techniques
+# Design & Technical Trade-offs
 
-## Une base courte, facile à relire
+## A Small, Auditable Codebase
 
-Python permet de produire du JSON, de tester les erreurs et de créer des archives sans assembler des commandes shell. Le programme ne lance aucune commande externe et ne modifie ni comptes, ni pare-feu, ni services.
+Using Python's standard library makes it straightforward to emit structured JSON, test failure paths, and create archives without shelling out to external commands. The tool invokes no external binaries and never modifies user accounts, firewalls, or system services.
 
-Les trois commandes répondent à des tâches quotidiennes : inventaire, capacité disque et copie de secours. Ajouter un outil doit répondre à un besoin concret et apporter ses tests avant de grossir le catalogue.
+Its three subcommands cover everyday administrative checks: host inventory, disk capacity monitoring, and local directory backups. New features should address a concrete operational need and ship with error-path tests before expanding the command surface.
 
-## Garde-fous
+## Safety Guardrails
 
-La sauvegarde nécessite `--apply`. Une simulation ne crée aucun fichier. Un fichier temporaire unique évite les écrasements ; ses permissions sont 0600. Les liens et fichiers spéciaux ne sont pas sauvegardés. Aucun mécanisme de suppression ou de rétention n’est inclus.
+Backups require an explicit `--apply` flag; dry-run mode creates no files. Each archive is created via a unique temporary file with `0600` permissions to prevent overwrites and restrict local access. Symlinks and special files (sockets, devices, FIFOs) are skipped. No deletion or retention policy is built in.
 
-La source doit être stable et sous votre contrôle : il ne s’agit pas d’un instantané et les vérifications de chemins ne protègent pas contre toutes les substitutions concurrentes. Ne lancez pas l’outil en root sur un dossier qu’un autre utilisateur peut modifier. Les archives ne conservent pas les ACL, attributs étendus ou contextes SELinux. SHA-256 détecte une modification, mais ne prouve pas l’authenticité.
+The source directory must be stable and under your control: this is not a filesystem snapshot, and path checks cannot prevent every concurrent race condition. Do not run the tool as `root` against directories writable by untrusted users. Archives do not preserve ACLs, extended attributes, or SELinux contexts. SHA-256 detects file corruption or tampering after creation, but does not prove origin authenticity.
 
 ## Validation
 
-Les tests couvrent la simulation, le contenu de l’archive, le checksum, les permissions, les chemins interdits, les liens symboliques et les codes d’erreur. Le contrôle disque est testé avec des valeurs simulées : il n’est pas nécessaire de remplir réellement un disque.
+The test suite covers dry-run mode, archive contents, SHA-256 checksums, file permissions, forbidden paths, symlink/FIFO exclusion, cleanup on failure, and CLI exit codes. Disk threshold boundaries are tested with mocked usage figures so no disk ever needs to be filled during testing.
 
-La CI exécute la même suite sur deux versions de Python. Elle ne prouve pas à elle seule la compatibilité avec chaque distribution Linux. Les exemples systemd doivent être adaptés et vérifiés sur la machine cible.
+CI runs the same validation suite (`make check`) on Python 3.11 and 3.12. Passing CI does not guarantee compatibility across every Linux distribution. The provided systemd unit templates should be adapted and verified on the target host before enabling them.

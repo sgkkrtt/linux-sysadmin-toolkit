@@ -1,1 +1,1 @@
-"""Outils locaux pour administrer un poste Linux."""
+"""Local utilities for Linux system administration."""

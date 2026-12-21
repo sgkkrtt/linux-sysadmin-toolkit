@@ -1,5 +1,5 @@
 [Unit]
-Description=Controle disque toutes les heures
+Description=Hourly disk capacity check
 
 [Timer]
 OnCalendar=hourly

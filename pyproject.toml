@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "linux-sysadmin-toolkit"
-version = "0.1.0"
-description = "Diagnostic Linux et sauvegardes locales avec simulation par défaut"
+version = "1.0.0"
+description = "Linux diagnostics and safe local backups with dry-run by default"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 

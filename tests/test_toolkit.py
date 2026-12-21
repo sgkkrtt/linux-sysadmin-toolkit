@@ -19,7 +19,7 @@ class ToolkitTests(unittest.TestCase):
         self.dest = self.root / 'archives'
         self.source.mkdir()
         self.dest.mkdir()
-        (self.source / 'hello.txt').write_text('bonjour\n')
+        (self.source / 'hello.txt').write_text('hello\n')
 
     def test_simulation_writes_nothing(self):
         self.assertEqual(backup(self.source, self.dest)['mode'], 'dry-run')
@@ -34,7 +34,7 @@ class ToolkitTests(unittest.TestCase):
         self.assertEqual(checksum.stat().st_mode & 0o777, 0o600)
         self.assertEqual(checksum.read_text(), first['sha256'] + '  ' + archive.name + '\n')
         with tarfile.open(archive) as tar:
-            self.assertEqual(tar.extractfile('data/hello.txt').read(), b'bonjour\n')
+            self.assertEqual(tar.extractfile('data/hello.txt').read(), b'hello\n')
         self.assertNotEqual(first['archive'], backup(self.source, self.dest, True)['archive'])
 
     def test_nested_destination_refused(self):
@@ -63,7 +63,7 @@ class ToolkitTests(unittest.TestCase):
             self.assertEqual(set(tar.getnames()), {'data', 'data/hello.txt'})
 
     def test_failed_archive_is_removed(self):
-        with patch('tarfile.TarFile.add', side_effect=OSError('lecture impossible')):
+        with patch('tarfile.TarFile.add', side_effect=OSError('read failed')):
             with self.assertRaises(OSError):
                 backup(self.source, self.dest, True)
         self.assertEqual(list(self.dest.iterdir()), [])

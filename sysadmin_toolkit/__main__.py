@@ -38,10 +38,10 @@ def backup(source, destination, apply=False):
     source = Path(source).resolve(strict=True)
     destination = Path(destination).resolve(strict=True)
     if not source.is_dir() or not destination.is_dir():
-        raise ValueError('La source et la destination doivent être des dossiers existants.')
+        raise ValueError('Source and destination must be existing directories.')
     if source == Path('/') or destination == source or source in destination.parents:
-        raise ValueError('Source racine ou destination dans la source : opération refusée.')
-    # Ne pas parcourir de liens ni archiver sockets, périphériques ou FIFO.
+        raise ValueError('Root source or destination inside source: operation refused.')
+    # Do not follow symlinks or archive sockets, devices, or FIFOs.
     entries = [source]
     for root, dirs, names in os.walk(source, followlinks=False):
         dirs[:] = sorted(d for d in dirs if not (Path(root) / d).is_symlink())
@@ -59,9 +59,9 @@ def backup(source, destination, apply=False):
     try:
         with tarfile.open(archive, 'w:gz', dereference=False) as tar:
             for entry in entries:
-                # Vérifier à nouveau le type au moment de l'ajout.
+                # Re-verify entry type right before adding it to the archive.
                 if entry.is_symlink():
-                    raise ValueError('La source a changé pendant la sauvegarde.')
+                    raise ValueError('Source changed during backup.')
                 tar.add(entry, arcname=str(Path(source.name) / entry.relative_to(source)), recursive=False)
         digest = hashlib.sha256()
         with archive.open('rb') as stream:
@@ -78,30 +78,30 @@ def backup(source, destination, apply=False):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='Diagnostic Linux et sauvegardes locales explicites.')
+    parser = argparse.ArgumentParser(description='Linux system diagnostics and safe, explicit local backups.')
     sub = parser.add_subparsers(dest='command', required=True)
-    sub.add_parser('inventory', help='Inventaire en lecture seule, au format JSON')
-    disk = sub.add_parser('disk', help='Contrôle de capacité')
-    disk.add_argument('--path', default='/')
-    disk.add_argument('--threshold', type=int, default=85)
-    save = sub.add_parser('backup', help='Simulation de sauvegarde par défaut')
-    save.add_argument('--source', required=True)
-    save.add_argument('--destination', required=True)
-    save.add_argument('--apply', action='store_true')
+    sub.add_parser('inventory', help='Read-only system inventory in JSON format')
+    disk = sub.add_parser('disk', help='Check disk usage against a threshold')
+    disk.add_argument('--path', default='/', help='Directory or mount point to inspect (default: /)')
+    disk.add_argument('--threshold', type=int, default=85, help='Alert threshold percentage, 1-100 (default: 85)')
+    save = sub.add_parser('backup', help='Dry-run directory backup by default')
+    save.add_argument('--source', required=True, help='Existing source directory to archive')
+    save.add_argument('--destination', required=True, help='Existing destination directory outside the source')
+    save.add_argument('--apply', action='store_true', help='Write the .tar.gz archive and .sha256 checksum file')
     args = parser.parse_args(argv)
     try:
         if args.command == 'inventory':
             result = inventory()
         elif args.command == 'disk':
             if not 1 <= args.threshold <= 100:
-                raise ValueError('Le seuil doit être compris entre 1 et 100.')
+                raise ValueError('Threshold must be between 1 and 100.')
             result = disk_report(args.path, args.threshold)
         else:
             result = backup(args.source, args.destination, args.apply)
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 1 if result.get('alert') else 0
     except (OSError, ValueError, tarfile.TarError) as exc:
-        print(f'Erreur : {exc}', file=sys.stderr)
+        print(f'Error: {exc}', file=sys.stderr)
         return 2
 
 
