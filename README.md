@@ -12,56 +12,21 @@ No cloud account, no background agent, and no remote service—every command pri
 
 **Requirements:** Linux or WSL2, Python 3.11+. Diagnostics and tests do not require `sudo`.
 
-```bash
-git clone https://github.com/sgkkrtt/linux-sysadmin-toolkit.git
-cd linux-sysadmin-toolkit
-python3 -m sysadmin_toolkit inventory
-python3 -m sysadmin_toolkit disk --path / --threshold 85
-make check
-```
+![Quick Start commands](./assets/quick-start.png)
 
 Installation is optional. To install the `linux-toolkit` console entry point in a virtual environment:
 
-```bash
-python3 -m venv .venv
-.venv/bin/pip install .
-.venv/bin/linux-toolkit inventory
-```
+![Optional virtual environment installation](./assets/venv-install.png)
 
 ## Example JSON Output
 
 `python3 -m sysadmin_toolkit inventory`:
 
-```json
-{
-  "hostname": "linux-host",
-  "kernel": "6.8.0-45-generic",
-  "architecture": "x86_64",
-  "cpu_count": 4,
-  "load_average": [
-    0.18,
-    0.12,
-    0.09
-  ],
-  "memory_bytes": {
-    "MemTotal": 16788353024,
-    "MemAvailable": 12456837120
-  }
-}
-```
+![Example JSON output for sysadmin_toolkit inventory](./assets/inventory-output.png)
 
 `python3 -m sysadmin_toolkit disk --path / --threshold 85`:
 
-```json
-{
-  "path": "/",
-  "total_bytes": 105089261568,
-  "free_bytes": 68421054464,
-  "used_percent": 34.89,
-  "alert": false,
-  "threshold": 85
-}
-```
+![Example JSON output for sysadmin_toolkit disk](./assets/disk-output.png)
 
 ## Commands
 
@@ -75,14 +40,7 @@ python3 -m venv .venv
 
 `backup` runs in **dry-run mode by default** and creates no files until `--apply` is explicitly passed:
 
-```bash
-mkdir -p "$HOME/backup-lab"
-# 1. Dry run (no files written):
-python3 -m sysadmin_toolkit backup --source ./docs --destination "$HOME/backup-lab"
-
-# 2. After verifying paths, apply the backup:
-python3 -m sysadmin_toolkit backup --source ./docs --destination "$HOME/backup-lab" --apply
-```
+![Safe dry-run and apply backup commands](./assets/safe-backup.png)
 
 Built-in safety guardrails:
 - Each archive gets a unique UTC-timestamped filename (`0600` permissions) plus a matching `.sha256` checksum file (`0600`).
@@ -104,6 +62,7 @@ JSON output is always written to `stdout`; error messages are written to `stderr
 
 - `sysadmin_toolkit/` — CLI entry point and core logic
 - `tests/` — Unprivileged unit tests running in isolated temporary directories
+- `assets/` — Terminal screenshots generated with [cli2img](https://github.com/sgkkrtt/cli2img)
 - `examples/systemd/` — Hardened systemd service and hourly timer templates for disk checks
 - `docs/` — Design rationale, operations/restore runbook, and demo walkthrough
 - `.github/workflows/` — Automated CI validation (`make check`) on Python 3.11 and 3.12
